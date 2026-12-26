@@ -200,6 +200,13 @@ export class ImportSession {
     return JSON.parse(JSON.stringify(entry.candidate)) as Candidate;
   }
 
+  updateCandidate(id: string, mutator: (candidate: Candidate) => void): Candidate {
+    const entry = this.entries.find((e) => e.candidate.id === id);
+    if (!entry) throw new Error(`Кандидат ${id} не найден.`);
+    mutator(entry.candidate);
+    return JSON.parse(JSON.stringify(entry.candidate)) as Candidate;
+  }
+
   reparseRaw(id: string, raw: string): Candidate {
     const entry = this.entries.find((e) => e.candidate.id === id);
     if (!entry) throw new Error(`Кандидат ${id} не найден.`);
@@ -253,7 +260,7 @@ export class ImportSession {
     ];
   }
 
-  setDuplicateDecision(id: string, decision: DuplicateDecision, mergeTargetId?: string): void {
+  setDuplicateDecision(id: string, decision: DuplicateDecision | undefined, mergeTargetId?: string): void {
     const entry = this.entries.find((e) => e.candidate.id === id);
     if (!entry) throw new Error(`Кандидат ${id} не найден.`);
     entry.duplicateDecision = decision;

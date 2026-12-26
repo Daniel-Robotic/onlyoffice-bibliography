@@ -266,6 +266,8 @@ export interface DocumentGroupRef {
   text?: string;
   occurrence: number;
   order: number;
+  /** Индекс абзаца в документе (для определения позиции вставки). */
+  paragraphIndex?: number;
   known: boolean;
   copied?: boolean;
   broken?: boolean;
@@ -335,6 +337,8 @@ export interface ListWrite {
   paragraphFormat?: ParagraphFormat;
   /** Для миграции: абзацы старого списка, которые заменяются единым списком. */
   replaceParagraphIndexes?: number[];
+  /** Тексты заменяемых абзацев (для точного поиска в редакторе). */
+  replaceParagraphTexts?: string[];
 }
 
 export type PlainCopyMode = 'citation' | 'list';

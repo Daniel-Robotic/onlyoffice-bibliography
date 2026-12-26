@@ -112,7 +112,7 @@ export function encode(state: DocumentState): string {
   const json = JSON.stringify(state);
   if (typeof json !== 'string') throw new CodecError('Не удалось сериализовать состояние.');
   const xml =
-    `<${STATE_ROOT_TAG} xmlns:bib="${BIB_NAMESPACE}" schemaVersion="${state.schemaVersion}">` +
+    `<${STATE_ROOT_TAG} xmlns:bib="${BIB_NAMESPACE}" schemaVersion="${state.schemaVersion}" revision="${state.revision}">` +
     `<${STATE_PAYLOAD_TAG} encoding="json">${escapeXmlText(json)}</${STATE_PAYLOAD_TAG}>` +
     `</${STATE_ROOT_TAG}>`;
   return xml;

@@ -328,6 +328,28 @@ export function previewMigration(
       });
     }
   }
+  // Если прямо перед старым списком уже стоит абзац-заголовок «Список литературы»,
+  // заменяем и его: новый управляемый список создаст заголовок сам, дубль не нужен.
+  if (oldListParagraphIndexes.length && !options.oldListParagraphIndexes?.length) {
+    const first = oldListParagraphIndexes[0];
+    if (first > 0) {
+      const prevNorm = collapse(paragraphTexts[first - 1]?.text || '').toLowerCase().replace(/[.:]$/, '');
+      const headingNorm = collapse(nextState.bibliography.heading || '').toLowerCase().replace(/[.:]$/, '');
+      const common = new Set([
+        'список литературы',
+        'список использованной литературы',
+        'список использованных источников',
+        'литература',
+        'библиография',
+        'references',
+        'bibliography',
+      ]);
+      if (prevNorm && (prevNorm === headingNorm || common.has(prevNorm))) {
+        oldListParagraphIndexes.push(first - 1);
+        oldListParagraphIndexes = Array.from(new Set(oldListParagraphIndexes)).sort((a, b) => a - b);
+      }
+    }
+  }
   const oldSet = new Set(oldListParagraphIndexes);
   const listOriginalTextNorm = new Set(entries.map((e) => collapse(e.originalText || e.raw)));
 
@@ -501,6 +523,7 @@ export function previewMigration(
     paragraphs: listParagraphs,
     paragraphFormat: nextState.bibliography.paragraph,
     replaceParagraphIndexes: oldListParagraphIndexes.slice(),
+    replaceParagraphTexts: oldListParagraphIndexes.map((idx) => snapshot.paragraphTexts?.[idx]?.text || ''),
   };
 
   const plan: WritePlan = {

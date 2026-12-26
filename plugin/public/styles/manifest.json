@@ -1,0 +1,121 @@
+{
+  "format": "onlyoffice-bibliography-styles",
+  "version": 1,
+  "checkedAt": "2026-12-26",
+  "profiles": [
+    {
+      "id": "gost-r-7-0-100-2018-numeric",
+      "name": "Российский научный список (ГОСТ Р 7.0.100–2018)",
+      "cslFile": "csl/gost-r-7-0-100-2018-numeric-alphabetical.csl",
+      "verification": "experimental",
+      "updated": "2023-10-26T19:14:18+00:00",
+      "authors": "Roman Raspopov, Рычков В.А., bibliostyle.ru",
+      "license": "CC BY-SA 3.0",
+      "source": "https://bibliostyle.ru/stil-gost-7-0-100-2018-dlya-mendeley-i-zotero-style-russian-gost-r-7-0-100-2018-csl/",
+      "note": "Сторонний CSL; порядок первого упоминания задаётся настройкой списка; соответствие официальному изданию ГОСТ не проверялось."
+    },
+    {
+      "id": "gost-r-7-0-100-2018-alphabetical",
+      "name": "ГОСТ Р 7.0.100–2018 — алфавитный (исходный CSL)",
+      "cslFile": "csl/gost-r-7-0-100-2018-numeric-alphabetical.csl",
+      "verification": "experimental",
+      "updated": "2023-10-26T19:14:18+00:00",
+      "authors": "Roman Raspopov, Рычков В.А., bibliostyle.ru",
+      "license": "CC BY-SA 3.0",
+      "source": "https://bibliostyle.ru/stil-gost-7-0-100-2018-dlya-mendeley-i-zotero-style-russian-gost-r-7-0-100-2018-csl/",
+      "note": "Исходный файл без изменений; используется строгий режим CSL."
+    },
+    {
+      "id": "gost-dissertation",
+      "name": "Диссертация и автореферат (ГОСТ Р 7.0.11–2011, эксперимент.)",
+      "cslFile": "csl/gost-r-7-0-100-2018-numeric-alphabetical.csl",
+      "verification": "experimental",
+      "authors": "Roman Raspopov, Рычков В.А., bibliostyle.ru (базовый CSL)",
+      "license": "CC BY-SA 3.0",
+      "source": "https://lib.tpu.ru/html/bibliographic-list-standarts",
+      "note": "ГОСТ Р 7.0.11–2011 не сверен по официальному изданию; профиль экспериментальный."
+    },
+    {
+      "id": "gost-research-report",
+      "name": "Отчёт о НИР (ГОСТ 7.32–2017, эксперимент.)",
+      "cslFile": "csl/gost-r-7-0-100-2018-numeric-alphabetical.csl",
+      "verification": "experimental",
+      "authors": "Roman Raspopov, Рычков В.А., bibliostyle.ru (базовый CSL)",
+      "license": "CC BY-SA 3.0",
+      "source": "https://lib.tpu.ru/html/bibliographic-list-standarts",
+      "note": "ГОСТ 7.32–2017 не сверен по официальному изданию; профиль экспериментальный."
+    },
+    {
+      "id": "ieee",
+      "name": "IEEE Reference Guide (числовой, CSL)",
+      "cslFile": "csl/ieee.csl",
+      "verification": "experimental",
+      "authors": "Michael Berkowitz, Julian Onions и соавторы CSL",
+      "license": "CC BY-SA 3.0 (см. info/rights в CSL)",
+      "source": "https://github.com/citation-style-language/styles/blob/master/ieee.csl",
+      "note": "Не гарантирует соответствие конкретным журналам IEEE."
+    },
+    {
+      "id": "vancouver",
+      "name": "Vancouver / NLM (числовой, CSL)",
+      "cslFile": "csl/nlm-citation-sequence.csl",
+      "verification": "experimental",
+      "authors": "Michael Berkowitz, Andrew Dunning и соавторы CSL",
+      "license": "CC BY-SA 3.0 (см. info/rights в CSL)",
+      "source": "https://github.com/citation-style-language/styles/blob/master/nlm-citation-sequence.csl",
+      "note": "Citing Medicine 2nd edition (citation-sequence)."
+    },
+    {
+      "id": "nature",
+      "name": "Nature (числовой, CSL)",
+      "cslFile": "csl/nature.csl",
+      "verification": "experimental",
+      "authors": "Michael Berkowitz, Patrick O'Brien и соавторы CSL",
+      "license": "CC BY-SA 3.0 (см. info/rights в CSL)",
+      "source": "https://github.com/citation-style-language/styles/blob/master/nature.csl",
+      "note": "Не гарантирует соответствие всем журналам Nature Portfolio."
+    },
+    {
+      "id": "elsevier",
+      "name": "Elsevier — Vancouver (числовой, CSL)",
+      "cslFile": "csl/elsevier-vancouver.csl",
+      "verification": "experimental",
+      "authors": "Richard Karnesky и соавторы CSL",
+      "license": "CC BY-SA 3.0 (см. info/rights в CSL)",
+      "source": "https://github.com/citation-style-language/styles/blob/master/elsevier-vancouver.csl",
+      "note": "Не гарантирует соответствие всем журналам Elsevier."
+    },
+    {
+      "id": "springer",
+      "name": "Springer — Vancouver (числовой, CSL)",
+      "cslFile": "csl/springer-vancouver.csl",
+      "verification": "experimental",
+      "authors": "Sebastian Karcher, Jens Allmer и соавторы CSL",
+      "license": "CC BY-SA 3.0 (см. info/rights в CSL)",
+      "source": "https://github.com/citation-style-language/styles/blob/master/springer-vancouver.csl",
+      "note": "Не гарантирует соответствие всем журналам Springer."
+    },
+    {
+      "id": "acs",
+      "name": "ACS Guide (числовой, CSL)",
+      "cslFile": "csl/american-chemical-society.csl",
+      "verification": "experimental",
+      "authors": "Julian Onions, Ivan Bushmarinov и соавторы CSL",
+      "license": "CC BY-SA 3.0 (см. info/rights в CSL)",
+      "source": "https://github.com/citation-style-language/styles/blob/master/american-chemical-society.csl",
+      "note": "Не гарантирует соответствие всем журналам ACS."
+    }
+  ],
+  "locales": [
+    {
+      "lang": "ru-RU",
+      "file": "locales/locales-ru-RU.xml",
+      "source": "https://github.com/citation-style-language/locales"
+    },
+    {
+      "lang": "en-US",
+      "file": "locales/locales-en-US.xml",
+      "source": "https://github.com/citation-style-language/locales"
+    }
+  ]
+}

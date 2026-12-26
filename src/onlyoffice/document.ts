@@ -62,7 +62,8 @@ export function buildSnapshotFromRaw(raw: RawDocument, fallbackDocumentId?: stri
   let pendingNormalization = false;
   let order = 0;
 
-  for (const p of raw.paragraphs) {
+  for (let paragraphIndex = 0; paragraphIndex < raw.paragraphs.length; paragraphIndex++) {
+    const p = raw.paragraphs[paragraphIndex];
     const controls = p.inlineControls || [];
     for (const ctrl of controls) {
       const tag = ctrl.tag || '';
@@ -89,6 +90,7 @@ export function buildSnapshotFromRaw(raw: RawDocument, fallbackDocumentId?: stri
           text: ctrl.text,
           occurrence,
           order: orderIndex,
+          paragraphIndex,
           known: false,
           broken: true,
         });
@@ -122,6 +124,7 @@ export function buildSnapshotFromRaw(raw: RawDocument, fallbackDocumentId?: stri
           text: ctrl.text,
           occurrence,
           order: orderIndex,
+          paragraphIndex,
           known: true,
           copied: true,
           copiedFrom: rawId,
@@ -153,6 +156,7 @@ export function buildSnapshotFromRaw(raw: RawDocument, fallbackDocumentId?: stri
         text: ctrl.text,
         occurrence,
         order: orderIndex,
+        paragraphIndex,
         known: true,
         broken: missingSources.length > 0,
       });

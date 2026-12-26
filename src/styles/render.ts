@@ -79,7 +79,10 @@ export function sourceToCslItem(source: Source, profile?: Profile): Record<strin
   if (f.pages) item.page = String(f.pages).replace(/\s*[–—]\s*/g, '-');
   if (f.articleNumber) item['article-number'] = f.articleNumber;
   if (f.numberOfVolumes) item['number-of-volumes'] = f.numberOfVolumes;
-  if (f.extent) item['number-of-pages'] = f.extent;
+  if (f.extent) {
+    const pages = String(f.extent).match(/\d[\d\s–-]*/);
+    item['number-of-pages'] = pages ? pages[0].trim() : String(f.extent);
+  }
   if (f.edition) item.edition = f.edition;
   const doi = normalizeDoi(String(f.doi || ''));
   if (doi) item.DOI = doi;
@@ -331,13 +334,17 @@ function formatAuthorName(a: Author, opts: { initials?: boolean }): string {
 
 export function formatAuthorList(
   list: Author[] | undefined,
-  opts: { maxAuthors?: number; initials?: boolean; language?: string } = {},
+  opts: { maxAuthors?: number; initials?: boolean; language?: string; etAl?: string } = {},
 ): string {
   if (!list || !list.length) return '';
   const max = opts.maxAuthors && opts.maxAuthors > 0 ? opts.maxAuthors : list.length;
   const names = list.map((a) => formatAuthorName(a, opts));
   if (list.length > max) {
-    const suffix = /^en/i.test(opts.language || '') ? ' et al.' : ' и др.';
+    const suffix = opts.etAl
+      ? ` ${opts.etAl}`
+      : /^en/i.test(opts.language || '')
+        ? ' et al.'
+        : ' и др.';
     return `${names.slice(0, max).join(', ')}${suffix}`;
   }
   return names.join(', ');
@@ -381,10 +388,17 @@ function fieldValue(source: Source, field: TemplateField, profile: Profile): str
   const authorsKey = field.field as keyof SourceFields;
   if (['authors', 'editors', 'translators', 'supervisor', 'applicant', 'patentee', 'rightsholder', 'developer', 'responsible'].includes(field.field)) {
     const list = f[authorsKey] as Author[] | undefined;
+    const baseLang = String(lang || profile.cslLocale || 'ru-RU').toLowerCase();
+    const shortLang = baseLang.split(/[-_]/)[0];
+    const variant =
+      overrides.languageVariants?.[baseLang] ||
+      overrides.languageVariants?.[shortLang] ||
+      overrides.languageVariants?.default;
     return formatAuthorList(list, {
       maxAuthors: field.maxAuthors ?? overrides.maxAuthors ?? 3,
       initials: field.initials ?? overrides.initials ?? true,
       language: lang,
+      etAl: variant?.etAl,
     });
   }
   if (field.field === 'year') return sourceYear(source);
