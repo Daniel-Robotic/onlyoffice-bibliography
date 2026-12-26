@@ -1,6 +1,8 @@
 # Библиография для ONLYOFFICE
 
-[![Версия](https://img.shields.io/badge/версия-1.0.2-blue.svg)](https://github.com/Daniel-Robotic/onlyoffice-bibliography/releases/tag/v1.0.2)
+[![Версия](https://img.shields.io/badge/версия-1.0.3-blue.svg)](https://github.com/Daniel-Robotic/onlyoffice-bibliography/releases/tag/v1.0.3)
+[![CI](https://github.com/Daniel-Robotic/onlyoffice-bibliography/actions/workflows/ci.yml/badge.svg)](https://github.com/Daniel-Robotic/onlyoffice-bibliography/actions/workflows/ci.yml)
+[![Лицензия: AGPL-3.0](https://img.shields.io/badge/лицензия-AGPL--3.0-blue.svg)](LICENSE)
 [![Тесты](https://img.shields.io/badge/тесты-114%20пройдено-brightgreen.svg)](docs/acceptance.md)
 [![ONLYOFFICE](https://img.shields.io/badge/ONLYOFFICE%20Desktop-10.0.5-ff6b00.svg)](https://www.onlyoffice.com/desktop.aspx)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6.svg)](tsconfig.json)
@@ -24,14 +26,14 @@
 
 ## Установка
 
-Готовый пакет: [`onlyoffice-bibliography-1.0.2.plugin`](https://github.com/Daniel-Robotic/onlyoffice-bibliography/releases/download/v1.0.2/onlyoffice-bibliography-1.0.2.plugin) в разделе [Releases](https://github.com/Daniel-Robotic/onlyoffice-bibliography/releases/tag/v1.0.2).
+Готовый пакет: [`onlyoffice-bibliography-1.0.3.plugin`](https://github.com/Daniel-Robotic/onlyoffice-bibliography/releases/download/v1.0.3/onlyoffice-bibliography-1.0.3.plugin) в разделе [Releases](https://github.com/Daniel-Robotic/onlyoffice-bibliography/releases/tag/v1.0.3).
 
 **Flatpak ONLYOFFICE Desktop Editors (Linux):**
 
 ```bash
 PLUGDIR="$HOME/.var/app/org.onlyoffice.desktopeditors/data/onlyoffice/desktopeditors/data/sdkjs-plugins"
 mkdir -p "$PLUGDIR/{B1B7E5C2-9F4A-4E6D-8C3B-2A7D5E9F1C40}"
-unzip -o onlyoffice-bibliography-1.0.2.plugin \
+unzip -o onlyoffice-bibliography-1.0.3.plugin \
   -d "$PLUGDIR/{B1B7E5C2-9F4A-4E6D-8C3B-2A7D5E9F1C40}"
 ```
 
@@ -51,7 +53,7 @@ npm run build
 npm run package
 ```
 
-`npm run package` собирает `release/onlyoffice-bibliography-1.0.2.plugin` без внешних zip-зависимостей. Требуется Node.js 20+ (проверено на Node.js 24.16.0).
+`npm run package` собирает `release/onlyoffice-bibliography-1.0.3.plugin` без внешних zip-зависимостей. Требуется Node.js 20+ (проверено на Node.js 24.16.0).
 
 ## Как пользоваться
 
@@ -141,12 +143,30 @@ openspec/               спецификация изменения и чек-л
 
 ## Лицензия и сторонние компоненты
 
-**Лицензия собственного кода проекта не выбрана.** Репозиторий опубликован для ознакомления и использования; выбор открытой лицензии должен быть согласован владельцем с учётом условий сторонних компонентов:
+Исходный код проекта распространяется на условиях **GNU Affero General Public License v3.0**
+(AGPL-3.0-only). Полный текст лицензии — в файле [LICENSE](LICENSE).
 
-- `citeproc` 2.5.0 — CPAL-1.0 OR AGPL-1.0;
+Copyright © 2026 Даниил Грабарь (Daniel-Robotic).
+
+Проект использует сторонние компоненты на их собственных условиях:
+
+- `citeproc` 2.5.0 — CPAL-1.0 OR AGPL-1.0 (совместимо с использованием под AGPL-3.0);
 - `@xmldom/xmldom` 0.9.12 — MIT;
 - `vendor/onlyoffice/plugins.js` — AGPL-3.0 с поправкой Section 7(a) (Copyright Ascensio System SIA);
 - CSL-стили и локали — CC BY-SA 3.0 (атрибуция сохранена в файлах и в [docs/styles.md](docs/styles.md));
 - инструменты сборки и тестирования (TypeScript, Vite, Vitest, jsdom) в пакет не входят.
 
-Полные сведения и рекомендации перед выбором лицензии — в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Если вы используете или распространяете пакет, соблюдайте условия перечисленных компонентов.
+При распространении пакета или производных работ соблюдайте AGPL-3.0 (включая предоставление
+исходного кода пользователям сетевых версий) и условия перечисленных компонентов. Полные сведения —
+в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Сообщество и разработка
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) — как собрать проект, внести изменение и отправить Pull Request.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — кодекс поведения участников.
+- [SECURITY.md](SECURITY.md) — как приватно сообщить об уязвимости.
+- [SUPPORT.md](SUPPORT.md) — куда обращаться с вопросами и ошибками.
+- [CHANGELOG.md](CHANGELOG.md) — история версий.
+
+Если вы используете плагин в исследовании, ссылку на программное обеспечение можно оформить по
+[CITATION.cff](CITATION.cff).

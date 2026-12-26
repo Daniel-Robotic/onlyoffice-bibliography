@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Вопросы и обсуждения
+    url: https://github.com/Daniel-Robotic/onlyoffice-bibliography/discussions
+    about: Задайте вопрос по установке и использованию.
+  - name: Документация
+    url: https://github.com/Daniel-Robotic/onlyoffice-bibliography#readme
+    about: Руководство пользователя, установка, архитектура и отчёты.
+  - name: Сообщить об уязвимости
+    url: https://github.com/Daniel-Robotic/onlyoffice-bibliography/security/advisories/new
+    about: Приватное сообщение об уязвимости (не публичный Issue).

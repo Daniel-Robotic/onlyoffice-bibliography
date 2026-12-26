@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "Если вы используете этот плагин в исследовании или проекте, пожалуйста, ссылайтесь на него."
+title: "Библиография для ONLYOFFICE (onlyoffice-bibliography)"
+type: software
+version: 1.0.3
+date-released: 2026-12-26
+license: AGPL-3.0-only
+repository-code: "https://github.com/Daniel-Robotic/onlyoffice-bibliography"
+url: "https://github.com/Daniel-Robotic/onlyoffice-bibliography"
+authors:
+  - family-names: "Грабарь"
+    given-names: "Даниил"
+    alias: "Daniel-Robotic"
+keywords:
+  - onlyoffice
+  - onlyoffice-plugin
+  - bibliography
+  - citations
+  - citation-style-language
+  - gost
+  - docx

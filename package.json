@@ -1,6 +1,6 @@
 {
   "name": "onlyoffice-bibliography",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Автономный плагин библиографии для ONLYOFFICE Desktop Editors",
   "type": "module",
@@ -23,5 +23,28 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "license": "AGPL-3.0-only",
+  "author": "Даниил Грабарь",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Daniel-Robotic/onlyoffice-bibliography.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Daniel-Robotic/onlyoffice-bibliography/issues"
+  },
+  "homepage": "https://github.com/Daniel-Robotic/onlyoffice-bibliography#readme",
+  "keywords": [
+    "onlyoffice",
+    "onlyoffice-plugin",
+    "bibliography",
+    "citations",
+    "csl",
+    "gost",
+    "docx",
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=20"
   }
 }

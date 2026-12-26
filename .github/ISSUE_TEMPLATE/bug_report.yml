@@ -1,0 +1,51 @@
+name: Баг-репорт
+description: Сообщить об ошибке в плагине «Библиография»
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за сообщение! Не прикладывайте реальные рабочие документы, персональные данные и секреты — используйте синтетические примеры и копии.
+  - type: textarea
+    id: what
+    attributes:
+      label: Что произошло
+      description: Опишите фактическое поведение и ожидаемый результат.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      placeholder: |
+        1. Открыть копию документа...
+        2. Нажать «Библиография»...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Версия плагина
+      placeholder: "1.0.3"
+    validations:
+      required: true
+  - type: input
+    id: onlyoffice
+    attributes:
+      label: Версия ONLYOFFICE и ОС
+      placeholder: "ONLYOFFICE Desktop Editors 10.0.5, Linux Flatpak"
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Пример записи или текста
+      description: Синтетический текст, который разбирается/вставляется неверно. Без персональных данных.
+      render: text
+  - type: textarea
+    id: extra
+    attributes:
+      label: Дополнительный контекст
+      description: Скриншоты без персональных данных, сообщения об ошибках, ограничения.
