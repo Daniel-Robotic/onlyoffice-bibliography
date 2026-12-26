@@ -181,19 +181,24 @@ export function decodeHtmlEntities(text: string): string {
     bull: '•',
     middot: '·',
   };
-  return text.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (m, ent: string) => {
+  const decoded = text.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (m, ent: string) => {
     if (ent.startsWith('#x') || ent.startsWith('#X')) {
       const cp = parseInt(ent.slice(2), 16);
+      if (cp === 160) return ' ';
       return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
     }
     if (ent.startsWith('#')) {
       const cp = parseInt(ent.slice(1), 10);
+      if (cp === 160) return ' ';
       return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
     }
     if (named[ent]) return named[ent];
     if (named[ent.toLowerCase()]) return named[ent.toLowerCase()];
     return m;
   });
+  // Неразрывные пробелы из CSL (&#160; / U+00A0) в DOCX выглядят как посторонний символ;
+  // выводим обычные пробелы, чтобы текст оставался предсказуемым для пользователя и поиска.
+  return decoded.replace(/[\u00a0\u2007\u202f]/g, ' ');
 }
 
 export interface ParsedCslEntry {

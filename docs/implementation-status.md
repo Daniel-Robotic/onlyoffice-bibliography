@@ -25,12 +25,14 @@
 
 ## 3. Проверки
 
+Версия 1.0.1: исправлены потеря клика «Вставить ссылку» из-за перерисовки по focus, неразрывные пробелы CSL и разбор eLibrary-авторов/свидетельств/патентов/авторефератов/сборников (см. `docs/acceptance.md` §5).
+
 - `npm ci` в чистой копии: 70 пакетов, 0 уязвимостей.
 - `npm run typecheck`: без ошибок.
-- `npm test -- --run`: **12 файлов, 105 тестов, 0 падений**.
+- `npm test -- --run`: **12 файлов, 113 тестов, 0 падений**.
 - `npm run build`: `dist/plugin` (локальный Vite-бандл, стили, локали, SDK, конфигурация).
-- `npm run package`: `release/onlyoffice-bibliography-1.0.0.plugin` — 19 файлов, 295 828 байт,
-  SHA-256 `9e472b702adc6491c1abea5bb61425788a183e05ca55d8db27731d0916eef47c`.
+- `npm run package`: `release/onlyoffice-bibliography-1.0.1.plugin` — 19 файлов, 297 507 байт,
+  SHA-256 `fb8d0cfe49505d7038da23c18bc2a235f1d1eb89d9aa49a0611c6004683c5258`.
 - `openspec validate add-onlyoffice-bibliography --strict`: изменение валидно.
 - Реальный ONLYOFFICE 10.0.5 (Flatpak):
   - панель загружается из локальной сборки/упаковки, 0 внешних сетевых запросов при открытии;

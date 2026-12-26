@@ -528,4 +528,44 @@ describe('расширенный режим, DOI/EDN и специальные �
     expect(getBundledProfile('does-not-exist')).toBeUndefined();
     expect(getDefaultBundledProfile().id).toBe('gost-r-7-0-100-2018-numeric');
   });
+
+  it('вывод CSL и шаблонов не содержит неразрывных пробелов и не склеивает авторов', () => {
+    const cert: Source = {
+      id: 'cert-test',
+      type: 'softwareCertificate',
+      mode: 'structured',
+      fields: {
+        language: 'ru',
+        title: 'Программа одноэтапного обнаружения объектов',
+        certificateNumber: '2026681234',
+        objectKind: 'Программа для ЭВМ',
+        filingDate: '2026-01-14',
+        publicationDate: '2026-01-22',
+        authors: [
+          { family: 'Грабаров', given: 'Д. М.' },
+          { family: 'Иванов', given: 'Ю. С.' },
+          { family: 'Горькавый', given: 'М. А.' },
+          { family: 'Ворощенко', given: 'В. Д.' },
+        ],
+        applicant: [{ literal: 'Российская Федерация' }],
+        edn: 'PIKSZZ',
+      },
+    };
+    for (const base of BUNDLED_PROFILES) {
+      const p = cloneProfile(base);
+      p.mode = 'extended';
+      p.overrides = {
+        ...(p.overrides || {}),
+        includeDoi: true,
+        includeEdn: true,
+        specialTemplates: { ...(p.overrides?.specialTemplates || {}), softwareCertificate: true },
+      };
+      const out = text(renderBibliography(makeOrder([cert]), p)[0]);
+      expect(out, base.id).not.toMatch(/[\u00a0\u2007\u202f]/);
+      expect(out, base.id).not.toContain('ГрабаровЮ');
+      expect(out, base.id).toContain('Грабаров');
+      expect(out, base.id).toContain('Иванов');
+    }
+  });
+
 });

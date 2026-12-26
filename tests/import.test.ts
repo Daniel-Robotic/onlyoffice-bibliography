@@ -261,3 +261,142 @@ describe('разбор смешанного списка и локальные �
     expect(recs.map((r) => r.raw)).toEqual(['Первая строка', 'Вторая запись\nпродолжение', 'Третья']);
   });
 });
+
+describe('eLibrary и ГОСТ-разбор: авторы, свидетельства, хвосты описаний', () => {
+  it('eLibrary-свидетельство в форме «Название : свидетельство …»: авторы инициалы+фамилия, даты, заявитель, EDN', () => {
+    const sample =
+      'Программа одноэтапного обнаружения объектов для роботизированного комплекса в виртуальной среде Webots : свидетельство о государственной регистрации программы для ЭВМ № 2026681234 : заявл. 14.01.2026 : опубл. 22.01.2026 / Д. М. Грабаров, Ю. С. Иванов, М. А. Горькавый, В. Д. Ворощенко ; заявитель Российская Федерация, от имени которой выступает Федеральная служба по интеллектуальной собственности – EDN PIKSZZ.';
+    const [c] = parseBatch(sample);
+    expect(c.type).toBe('softwareCertificate');
+    expect(c.mode).toBe('structured');
+    expect(c.fields.certificateNumber).toBe('2026681234');
+    expect(c.fields.title).toBe('Программа одноэтапного обнаружения объектов для роботизированного комплекса в виртуальной среде Webots');
+    expect(c.fields.filingDate).toBe('2026-01-14');
+    expect(c.fields.publicationDate).toBe('2026-01-22');
+    expect(c.fields.registrationDate).toBeUndefined();
+    expect(c.fields.authors).toEqual([
+      { family: 'Грабаров', given: 'Д. М.' },
+      { family: 'Иванов', given: 'Ю. С.' },
+      { family: 'Горькавый', given: 'М. А.' },
+      { family: 'Ворощенко', given: 'В. Д.' },
+    ]);
+    expect(c.fields.applicant).toEqual([
+      { literal: 'Российская Федерация, от имени которой выступает Федеральная служба по интеллектуальной собственности' },
+    ]);
+    expect(c.fields.edn).toBe('PIKSZZ');
+    const src = candidateToSource(c);
+    expect(src.type).toBe('softwareCertificate');
+    expect(validateSource(src).filter((i) => i.severity === 'error')).toEqual([]);
+  });
+
+  it('eLibrary-статья с заголовком авторов «Фамилия, И. О. Название / И. О. Фамилия // …»', () => {
+    const sample =
+      'Грабаров, Д. М. Структурно-функциональное представление распределённой системы контроля поведения оператора для автоматизации технологических процессов / Д. М. Грабаров // Информационные технологии. — 2025. — Т. 31, № 4. — С. 12–20. — EDN XNTHAJ.';
+    const [c] = parseBatch(sample);
+    expect(c.type).toBe('journalArticle');
+    expect(c.fields.title).toBe('Структурно-функциональное представление распределённой системы контроля поведения оператора для автоматизации технологических процессов');
+    expect(c.fields.authors).toEqual([{ family: 'Грабаров', given: 'Д. М.' }]);
+    expect(c.fields.containerTitle).toBe('Информационные технологии');
+    expect(c.fields.year).toBe('2025');
+    expect(c.fields.volume).toBe('31');
+    expect(c.fields.issue).toBe('4');
+    expect(c.fields.pages).toBe('12-20');
+    expect(c.fields.edn).toBe('XNTHAJ');
+  });
+
+  it('eLibrary-статья с несколькими авторами после «/» в форме инициалы+фамилия', () => {
+    const sample =
+      'Оценка архитектур трансформеров и CNN для One-Shot классификации инструментов в коллаборативных системах технического обслуживания судов / С. В. Жиганов, Ю. С. Иванов, Д. М. Грабаров, А. С. Гудимин // Вестник науки. — 2025. — Т. 8, № 2. — С. 5–18. — DOI: 10.37220/MIT.2025.70.4.013. — EDN SKZGII.';
+    const [c] = parseBatch(sample);
+    expect(c.type).toBe('journalArticle');
+    expect(c.fields.authors).toEqual([
+      { family: 'Жиганов', given: 'С. В.' },
+      { family: 'Иванов', given: 'Ю. С.' },
+      { family: 'Грабаров', given: 'Д. М.' },
+      { family: 'Гудимин', given: 'А. С.' },
+    ]);
+    expect(c.fields.doi).toBe('10.37220/MIT.2025.70.4.013');
+    expect(c.fields.edn).toBe('SKZGII');
+    expect(c.fields.title).not.toContain('Жиганов');
+    const src = candidateToSource(c);
+    expect(src.fields.authors?.length).toBe(4);
+  });
+
+  it('ведущее свидетельство с авторами «Д. М. Грабаров, Ю. С. Иванов» не склеивает авторов в одного', () => {
+    const sample =
+      'Свидетельство о государственной регистрации программы для ЭВМ № 2026611766 Российская Федерация. «Программа расчёта режимов» : заявл. 14.01.2026 : опубл. 22.01.2026 / Д. М. Грабаров, Ю. С. Иванов ; заявитель ООО «Ромашка» – EDN PIKSZZ.';
+    const [c] = parseBatch(sample);
+    expect(c.fields.authors).toEqual([
+      { family: 'Грабаров', given: 'Д. М.' },
+      { family: 'Иванов', given: 'Ю. С.' },
+    ]);
+    expect(c.fields.applicant).toEqual([{ literal: 'ООО «Ромашка»' }]);
+  });
+
+  it('хвост «. — 2026. — EDN …» не попадает в заглавие, авторы «Фамилия И. О.» разбираются', () => {
+    const sample =
+      'Горькавый М. А., Мельниченко М. А., Соловьев А. А., Грабаров Д. М. Оптимизация режимов работы роботизированных технологических процессов средствами вычислительного интеллекта. — 2026. — EDN ZLWGHG.';
+    const [c] = parseBatch(sample);
+    expect(c.fields.title).toBe('Оптимизация режимов работы роботизированных технологических процессов средствами вычислительного интеллекта');
+    expect(c.fields.authors).toEqual([
+      { family: 'Горькавый', given: 'М. А.' },
+      { family: 'Мельниченко', given: 'М. А.' },
+      { family: 'Соловьев', given: 'А. А.' },
+      { family: 'Грабаров', given: 'Д. М.' },
+    ]);
+    expect(c.fields.year).toBe('2026');
+    expect(c.fields.edn).toBe('ZLWGHG');
+  });
+
+  it('книга eLibrary с заголовком авторов и «: монография» очищает заглавие и авторов', () => {
+    const sample =
+      'Грабаров, Д. М. Программный комплекс управления : монография / Д. М. Грабаров, Ю. С. Иванов. – Москва : Наука, 2026. – 180 с.';
+    const [c] = parseBatch(sample);
+    expect(c.type).toBe('monograph');
+    expect(c.fields.title).toBe('Программный комплекс управления');
+    expect(c.fields.authors).toEqual([
+      { family: 'Грабаров', given: 'Д. М.' },
+      { family: 'Иванов', given: 'Ю. С.' },
+    ]);
+    expect(c.fields.publisherPlace).toBe('Москва');
+    expect(c.fields.publisher).toBe('Наука');
+    expect(c.fields.year).toBe('2026');
+  });
+
+  it('eLibrary: «и др.», сборник, патент и автореферат в форме «Название : …»', () => {
+    const [article] = parseBatch('Иванов И.И., Петров П.П. и др. Название статьи о важном // Вестник науки. – 2024. – Т. 12, № 3. – С. 45–67.');
+    expect(article.fields.title).toBe('Название статьи о важном');
+    expect(article.fields.authors).toEqual([
+      { family: 'Иванов', given: 'И.И.' },
+      { family: 'Петров', given: 'П.П.' },
+    ]);
+
+    const [chapter] = parseBatch('Иванов И.И. Название доклада // В сборнике: Информационные технологии в науке. – Москва : Наука, 2020. – С. 10–15.');
+    expect(chapter.type).toBe('bookChapter');
+    expect(chapter.fields.containerTitle).toBe('В сборнике: Информационные технологии в науке');
+    expect(chapter.fields.year).toBe('2020');
+    expect(chapter.fields.pages).toBe('10-15');
+
+    const [patent] = parseBatch('Название изобретения : патент на изобретение № 2800000 Российская Федерация : заявл. 10.01.2022 : опубл. 20.02.2023 / И. И. Иванов, П. П. Петров ; патентообладатель ООО «Ромашка».');
+    expect(patent.type).toBe('patent');
+    expect(patent.fields.patentNumber).toBe('2800000');
+    expect(patent.fields.title).toBe('Название изобретения');
+    expect(patent.fields.authors).toEqual([
+      { family: 'Иванов', given: 'И. И.' },
+      { family: 'Петров', given: 'П. П.' },
+    ]);
+    expect(patent.fields.patentee).toEqual([{ literal: 'ООО «Ромашка»' }]);
+    expect(patent.fields.filingDate).toBe('2022-01-10');
+    expect(patent.fields.publicationDate).toBe('2023-02-20');
+
+    const [diss] = parseBatch('Название работы : автореферат дис. ... канд. техн. наук : 05.13.01 / Иванов И.И. – Москва, 2020. – 24 с.');
+    expect(diss.type).toBe('dissertationAbstract');
+    expect(diss.fields.title).toBe('Название работы');
+    expect(diss.fields.authors).toEqual([{ family: 'Иванов', given: 'И.И.' }]);
+    expect(diss.fields.degree).toBe('кандидат техн. наук');
+    expect(diss.fields.specialty).toBe('05.13.01');
+    expect(diss.fields.city).toBe('Москва');
+    expect(diss.fields.year).toBe('2020');
+    expect(diss.fields.extent).toBe('24 с.');
+  });
+});

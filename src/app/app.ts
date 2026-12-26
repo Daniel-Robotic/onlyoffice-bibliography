@@ -278,12 +278,10 @@ export class App {
     this.root.addEventListener('input', (e) => this.onInput(e));
     this.root.addEventListener('change', (e) => this.onChange(e));
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
-    window.addEventListener('focus', () => {
-      if (!this.state.busy && Date.now() > this.ignoreDirtyUntil) {
-        this.ignoreDirtyUntil = Date.now() + 800;
-        void this.refresh();
-      }
-    });
+    // Не перерисовываем панель по focus: если перерисовка происходит между mousedown и click,
+    // кнопка исчезает из DOM и клик теряется (ссылка «не вставляется»). Актуальное состояние
+    // перечитывается в начале действий вставки/обновления, а при внешнем изменении ревизии
+    // applyPlan вернёт REVISION_MISMATCH и обновит панель.
     await this.refresh();
     this.applyTheme();
   }
@@ -1226,6 +1224,7 @@ export class App {
   }
 
   async updateEverything(): Promise<void> {
+    await this.refresh();
     const snap = this.requireSnapshot();
     if (!snap) return;
     const plan = planUpdate(snap);
@@ -1339,6 +1338,7 @@ export class App {
   // ---------- Миграция и публикационная копия ----------
 
   private async openMigration(): Promise<void> {
+    await this.refresh();
     const snap = this.requireSnapshot();
     if (!snap) return;
     const selected = await getSelectedText();
@@ -1698,6 +1698,7 @@ export class App {
       }
       case 'cite-source': {
         const id = el.dataset.id || '';
+        await this.refresh();
         const snap = this.requireSnapshot();
         if (!snap) return;
         if (!(await this.checkCursorOrWarn())) return;
@@ -1710,6 +1711,7 @@ export class App {
         return;
       }
       case 'cite-selected': {
+        await this.refresh();
         const snap = this.requireSnapshot();
         if (!snap) return;
         if (!this.state.selectedSourceIds.length) return;
@@ -1769,6 +1771,7 @@ export class App {
       }
       case 'cite-favorite': {
         const fav = this.favorites.list().find((f) => f.id === el.dataset.favId);
+        await this.refresh();
         const snap = this.requireSnapshot();
         if (!fav || !snap) return;
         if (!(await this.checkCursorOrWarn())) return;

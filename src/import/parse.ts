@@ -234,35 +234,160 @@ export function consumeGostAuthors(text: string): { authors: Author[]; rest: str
   if (authors.length === 0) return { authors: [], rest: text };
   let rest = text.slice(pos).trim();
   rest = rest.replace(/^[.,]\s*/, '');
+  rest = rest.replace(/^(?:и\s+др\.?|et\s+al\.?)[\s,.:;]+/i, '');
   return { authors, rest };
 }
 
-function parseAuthorsLoose(raw: string): Author[] {
-  const t = raw.trim();
-  if (!t) return [];
-  if (/^[А-ЯЁA-Z][A-Za-zА-Яа-яЁё'’\-]+(?:\s+[А-ЯЁA-Z]\.\s*(?:[А-ЯЁA-Z]\.)?)(?:\s*[,;]\s*|$)/.test(t)) {
-    return parseAuthorsInput(t.replace(/\s+(?:и|and)\s+/g, '; '));
-  }
-  return parseAuthorsInput(t);
+const AUTHOR_WORD = "[A-ZА-ЯЁ][A-Za-zА-Яа-яЁё'’\\-]+";
+const AUTHOR_INITIALS_RE = "(?:[A-ZА-ЯЁ]\\.\\s*){1,3}";
+
+/**
+ * Нормализует строку авторов из ГОСТ/eLibrary:
+ * - «Иванов И.И., Петров П.П.»,
+ * - «Иванов, И.И., Петров, П.П.» (фамилия, инициалы),
+ * - «И.И. Иванов, П.П. Петров» (инициалы, фамилия),
+ * - «и др.» / «et al.» в конце,
+ * - перечисления через «и»/«and».
+ */
+function normalizeAuthorString(raw: string): string {
+  let s = raw.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+  s = s.replace(/^[\s/;,:–—-]+/, '').replace(/[\s;,:–—-]+$/g, '').trim();
+  s = s.replace(/\[(?:и\s+др\.?|et\s+al\.?)\]/gi, ' ');
+  s = s.replace(/(?:^|\s)(?:и\s+др\.?|et\s+al\.?)\s*$/i, ' ');
+  s = s.replace(/\s+(?:и|and)\s+/gi, ', ');
+  // «Фамилия, И. О.» -> «Фамилия И. О.» (только когда после инициалов конец,
+  // запятая или точка с запятой, то есть это не перечисление авторов).
+  const commaName = new RegExp(
+    `(${AUTHOR_WORD}(?:\\s+${AUTHOR_WORD})?)\\s*,\\s*(${AUTHOR_INITIALS_RE})(?=\\s*(?:,|;|$))`,
+    'gu',
+  );
+  s = s.replace(commaName, '$1 $2');
+  return s.replace(/\s+/g, ' ').trim();
 }
 
-function parseCertificate(single: string, candidate: Candidate): boolean {
-  const head =
-    /^Свидетельство\s+о\s+государственной\s+регистрации\s+(программы\s+для\s+ЭВМ|базы\s+данных)\s+№\s*(\d+)\s*,?\s*([^.«]*?)\s*\.\s*«([^»]*)»\s*:?(.*)$/i.exec(
-      single,
-    );
-  if (!head) return false;
+function parseAuthorToken(token: string): Author | null {
+  const t = token.trim().replace(/^[,;:–—\-\s]+/, '').replace(/[,;:–—\-\s]+$/, '').trim();
+  if (!t) return null;
+  const surnameFirst = new RegExp(`^(${AUTHOR_WORD}(?:\\s+${AUTHOR_WORD})?)\\s+(${AUTHOR_INITIALS_RE})$`, 'u').exec(t);
+  if (surnameFirst) {
+    return { family: surnameFirst[1].trim(), given: surnameFirst[2].replace(/\s+/g, ' ').trim() };
+  }
+  const initialsFirst = new RegExp(`^(${AUTHOR_INITIALS_RE})(${AUTHOR_WORD}(?:\\s+${AUTHOR_WORD})?)$`, 'u').exec(t);
+  if (initialsFirst) {
+    return { family: initialsFirst[2].trim(), given: initialsFirst[1].replace(/\s+/g, ' ').trim() };
+  }
+  return null;
+}
+
+function parseAuthorsLoose(raw: string): Author[] {
+  const s = normalizeAuthorString(raw);
+  if (!s) return [];
+  const tokens = s.split(/\s*[;,]\s*/).map((x) => x.trim()).filter((x) => x && !/^(?:и|and)$/i.test(x));
+  if (!tokens.length) return [];
+  const authors: Author[] = [];
+  const unmatched: string[] = [];
+  for (const token of tokens) {
+    const parsed = parseAuthorToken(token);
+    if (parsed) authors.push(parsed);
+    else unmatched.push(token);
+  }
+  if (!authors.length) {
+    // Организация, коллективный автор или неразобранное имя целиком — не дробим по запятым.
+    return [{ literal: s }];
+  }
+  for (const u of unmatched) {
+    const literal = u.trim();
+    if (literal) authors.push({ literal });
+  }
+  return authors;
+}
+
+function parseOrganizationLoose(raw: string): Author[] {
+  const t = raw.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim().replace(/[\s.;,]+$/g, '').trim();
+  if (!t || /^(?:…+|\.{3,}|-+)$/.test(t)) return [];
+  return [{ literal: t }];
+}
+
+/**
+ * Выделяет блок авторов в начале описания в форме eLibrary/ГОСТ:
+ * «Грабаров, Д. М. Название…» или «Грабаров, Д. М., Иванов, Ю. С. Название…».
+ * Возвращает остаток (заглавие и далее), не трогая обычные заглавия.
+ */
+export function consumeHeadingAuthors(text: string): { authors: Author[]; rest: string } {
+  const input = text.trim();
+  if (!input) return { authors: [], rest: text };
+  const headingRe = new RegExp(`^(${AUTHOR_WORD}(?:\\s+${AUTHOR_WORD})?)\\s*,\\s*(${AUTHOR_INITIALS_RE})`, 'u');
+  let pos = 0;
+  let matchedAny = false;
+  for (let guard = 0; guard < 30; guard++) {
+    const m = headingRe.exec(input.slice(pos));
+    if (!m) break;
+    const consumed = m[0];
+    // Нужен непустой остаток после блока авторов (заглавие), иначе это не заголовок описания.
+    const after = input.slice(pos + consumed.length);
+    if (!after.trim()) break;
+    matchedAny = true;
+    pos += consumed.length;
+    // Следующий автор в той же форме отделён запятой.
+    const sep = /^\s*,\s*/.exec(after);
+    if (sep) {
+      const next = after.slice(sep[0].length);
+      if (headingRe.test(next)) {
+        pos += sep[0].length;
+        continue;
+      }
+    }
+    break;
+  }
+  if (!matchedAny) return { authors: [], rest: text };
+  const prefix = input.slice(0, pos).replace(/[\s,]+$/, '').trim();
+  let rest = input.slice(pos).trim();
+  rest = rest.replace(/^[.,;:\-–—]+\s*/, '').trim();
+  rest = rest.replace(/^(?:и\s+др\.?|et\s+al\.?)[\s,.:;]+/i, '').trim();
+  if (!rest) return { authors: [], rest: text };
+  return { authors: parseAuthorsLoose(prefix), rest };
+}
+
+/** Убирает из заглавия хвосты «. — 2026. — EDN …», «: монография» и т. п. */
+function cleanTitleTail(title: string): string {
+  return title
+    .replace(/\s*[.,]?\s*[–—-]\s*(?:19|20)\d{2}(?:\s*[.]?\s*[–—-]\s*EDN\b[\s\S]*)?\s*$/i, '')
+    .replace(/\s*[–—-]\s*EDN\b[\s\S]*$/i, '')
+    .replace(
+      /\s*:\s*(?:монография|учебник|учебное\s+пособие|справочник|энциклопедия|сборник\s+научных\s+трудов|материалы\s+конференции)\s*$/i,
+      '',
+    )
+    .replace(/\s*[.:;,\-–—]+\s*$/, '')
+    .trim();
+}
+
+function populateCertificate(
+  single: string,
+  candidate: Candidate,
+  kind: 'программа для ЭВМ' | 'база данных',
+  numberRaw: string | undefined,
+  countryRaw: string | undefined,
+  titleRaw: string | undefined,
+  tailRaw: string,
+): boolean {
   candidate.sourceKindGuess = 'certificate';
-  candidate.type = /базы\s+данных/i.test(head[1]) ? 'databaseCertificate' : 'softwareCertificate';
-  candidate.fields.objectKind = /базы\s+данных/i.test(head[1]) ? 'База данных' : 'Программа для ЭВМ';
-  candidate.fields.certificateNumber = head[2];
-  const country = cleanPlaceholder(head[3]);
-  if (country.value) candidate.fields.country = country.value;
-  const title = cleanPlaceholder(head[4]);
-  if (title.value) candidate.fields.title = title.value;
-  else candidate.uncertainFields.push('title');
-  const tail = head[5] || '';
+  const isDb = /базы\s+данных|база\s+данных/i.test(kind);
+  candidate.type = isDb ? 'databaseCertificate' : 'softwareCertificate';
+  candidate.fields.objectKind = isDb ? 'База данных' : 'Программа для ЭВМ';
   candidate.fields.language = 'ru';
+  if (numberRaw) candidate.fields.certificateNumber = numberRaw.trim();
+  else candidate.uncertainFields.push('certificateNumber');
+  const country = cleanPlaceholder(countryRaw);
+  if (country.value) candidate.fields.country = country.value;
+  const title = cleanPlaceholder(titleRaw);
+  if (title.value) candidate.fields.title = stripTrailingPunct(title.value);
+  else candidate.uncertainFields.push('title');
+
+  let tail = tailRaw || '';
+  // Отсекаем EDN и всё после него, чтобы организации не захватывали идентификатор.
+  const ednAt = tail.search(/\s*[–—-]\s*EDN\b/i);
+  if (ednAt >= 0) tail = tail.slice(0, ednAt);
+  tail = tail.replace(/^[\s:;.–—-]+/, '').trim();
 
   const filing = /заявл\.?\s*(\d{2}\.\d{2}\.\d{4})/i.exec(tail);
   if (filing) candidate.fields.filingDate = parseDateToIso(filing[1]);
@@ -272,39 +397,39 @@ function parseCertificate(single: string, candidate: Candidate): boolean {
   else candidate.uncertainFields.push('publicationDate');
   const reg = /(?:зарегистр|регистрац)[^.:]*[.:]?\s*(\d{2}\.\d{2}\.\d{4})/i.exec(tail);
   if (reg) candidate.fields.registrationDate = parseDateToIso(reg[1]);
-
   const app = /заявк[аи]?\s*№\s*([\w/-]+)/i.exec(tail);
   if (app) candidate.fields.applicationNumber = app[1];
 
-  // Авторы идут после «/», заявитель — после «; заявитель».
-  const slash = /\/(.*?)(?:;\s*заявител|$)/i.exec(tail);
+  // Авторы идут после «/» до «;» (заявитель/правообладатель) или конца.
+  const slash = /\/([\s\S]*?)(?=;\s*(?:заявител|правообладател)|$)/i.exec(tail);
   if (slash) {
     const rawAuthors = slash[1].trim();
     if (rawAuthors && !/^(?:…+|\.{3,}|-+)$/.test(rawAuthors)) {
-      candidate.fields.authors = parseAuthorsLoose(rawAuthors);
+      const parsed = parseAuthorsLoose(rawAuthors);
+      if (parsed.length) candidate.fields.authors = parsed;
+      else candidate.uncertainFields.push('authors');
     } else {
       candidate.uncertainFields.push('authors');
     }
   } else {
     candidate.uncertainFields.push('authors');
   }
-  const applicant = /заявител[ья]?\s*:?\s*(.*?)(?:\s*[–—-]\s*EDN|[.;]|$)/i.exec(tail);
+
+  const applicant = /заявител[ья]?\s*:?\s*([\s\S]*?)(?=;\s*(?:правообладател|заявител)|$)/i.exec(tail);
   if (applicant) {
     const a = applicant[1].trim();
-    if (a && !/^(?:…+|\.{3,}|-+)$/.test(a)) {
-      candidate.fields.applicant = parseAuthorsLoose(a);
-    } else {
-      candidate.uncertainFields.push('applicant');
-    }
+    if (a && !/^(?:…+|\.{3,}|-+)$/.test(a)) candidate.fields.applicant = parseOrganizationLoose(a);
+    else candidate.uncertainFields.push('applicant');
   } else {
     candidate.uncertainFields.push('applicant');
   }
-  const rightsholder = /правообладател[ья]?\s*:?\s*(.*?)(?:\s*[–—-]\s*EDN|[.;]|$)/i.exec(tail);
-  if (rightsholder && rightsholder[1].trim()) {
-    candidate.fields.rightsholder = parseAuthorsLoose(rightsholder[1]);
+  const rightsholder = /правообладател[ья]?\s*:?\s*([\s\S]*?)(?=;\s*(?:заявител|правообладател)|$)/i.exec(tail);
+  if (rightsholder && rightsholder[1].trim() && !/^(?:…+|\.{3,}|-+)$/.test(rightsholder[1].trim())) {
+    candidate.fields.rightsholder = parseOrganizationLoose(rightsholder[1]);
   }
-  if (!candidate.fields.applicant && candidate.fields.rightsholder) {
-    // Заявитель и правообладатель не подменяют друг друга автоматически.
+  if (candidate.fields.applicant?.length && candidate.fields.rightsholder?.length) {
+    // оба поля сохранены раздельно
+  } else if (!candidate.fields.applicant && candidate.fields.rightsholder) {
     candidate.warnings.push('Заявитель не указан; правообладатель сохранён отдельно.');
   }
   const edn = extractEdn(single);
@@ -312,12 +437,85 @@ function parseCertificate(single: string, candidate: Candidate): boolean {
     candidate.fields.edn = edn;
     candidate.identifiers.edn = edn;
   }
-  candidate.confidence = candidate.fields.certificateNumber && candidate.fields.filingDate && candidate.fields.publicationDate ? 'high' : 'medium';
+  candidate.confidence =
+    candidate.fields.certificateNumber && candidate.fields.filingDate && candidate.fields.publicationDate
+      ? 'high'
+      : 'medium';
   if (candidate.uncertainFields.length) candidate.confidence = 'medium';
   return true;
 }
 
+function parseCertificate(single: string, candidate: Candidate): boolean {
+  // Вариант 1 (название после «Свидетельство…»): как в ГОСТ-примере.
+  let m =
+    /^Свидетельство\s+о\s+(?:государственной|гос\.?)\s+регистрации\s+(программы\s+для\s+ЭВМ|базы\s+данных)\s+№\s*(\d+)\s*,?\s*([^.«]*?)\s*\.\s*«([^»]*)»\s*:?(.*)$/i.exec(
+      single,
+    );
+  if (m) {
+    return populateCertificate(single, candidate, /базы\s+данных/i.test(m[1]) ? 'база данных' : 'программа для ЭВМ', m[2], m[3], m[4], m[5] || '');
+  }
+
+  // Вариант 2 (eLibrary/ГОСТ 7.0.100): «Название : свидетельство о гос. регистрации
+  // программы для ЭВМ № … : заявл. … : опубл. … / Авторы ; заявитель … – EDN …».
+  m =
+    /^(.+?)\s*:\s*свидетельство\s+о\s+(?:государственной|гос\.?)\s+регистрации\s+(программы\s+для\s+ЭВМ|базы\s+данных)\s*[:.]?\s*([\s\S]*)$/i.exec(
+      single,
+    );
+  if (m) {
+    const title = m[1].trim();
+    const kind = /базы\s+данных/i.test(m[2]) ? 'база данных' : 'программа для ЭВМ';
+    let rest = (m[3] || '').trim();
+    const numMatch = /№\s*([\w/-]*\d[\w/-]*)/.exec(rest);
+    const number = numMatch ? numMatch[1] : undefined;
+    if (numMatch) rest = (rest.slice(0, numMatch.index) + ' ' + rest.slice(numMatch.index + numMatch[0].length)).trim();
+    // Страна может стоять между номером и первым «:» (Российская Федерация и т. п.).
+    let country: string | undefined;
+    const firstColon = rest.indexOf(':');
+    const countryPart = (firstColon >= 0 ? rest.slice(0, firstColon) : rest).trim().replace(/^[.,;–—\s]+|[.,;–—\s]+$/g, '');
+    if (countryPart && /^(?:Российская\s+Федерация|РФ|Россия|[А-ЯЁ][А-Яа-яЁё\-]+(?:\s+[А-ЯЁ][А-Яа-яЁё\-]+)?)$/.test(countryPart)) {
+      country = countryPart;
+      rest = firstColon >= 0 ? rest.slice(firstColon + 1).trim() : '';
+    }
+    return populateCertificate(single, candidate, kind, number, country, title, rest);
+  }
+  return false;
+}
+
 function parsePatent(single: string, candidate: Candidate): boolean {
+  // Форма eLibrary: «Название : патент на изобретение № … Российская Федерация : заявл. … : опубл. … / Авторы ; патентообладатель …»
+  const tf = /^(.+?)\s*:\s*патент\s*(?:РФ|Российской\s+Федерации|Российская\s+Федерация|RU|[A-Z]{2})?\s*на\s+(изобретение|полезную\s+модель|промышленный\s+образец)\s*№\s*([\w/-]*\d[\w/-]*)\s*([\s\S]*)$/i.exec(single);
+  if (tf) {
+    candidate.sourceKindGuess = 'patent';
+    const kind = tf[2].toLowerCase();
+    candidate.type = /полезн/.test(kind) ? 'utilityModel' : /промышленн/.test(kind) ? 'industrialDesign' : 'patent';
+    candidate.fields.patentKind = kind;
+    candidate.fields.patentNumber = tf[3];
+    candidate.fields.title = cleanTitleTail(stripTrailingPunct(collapse(tf[1])));
+    const rest = tf[4].replace(/^[\s:;.–—-]+/, '').trim();
+    if (/Российск|РФ|Россия/i.test(single)) candidate.fields.country = 'Российская Федерация';
+    let noEdn = rest;
+    const ednAt = noEdn.search(/\s*[–—-]\s*EDN\b/i);
+    if (ednAt >= 0) noEdn = noEdn.slice(0, ednAt);
+    const slash = /\/\s*([\s\S]*?)(?=;\s*(?:заявител|патентообладател)|$)/i.exec(noEdn);
+    if (slash) candidate.fields.authors = parseAuthorsLoose(slash[1]);
+    const app = /заявител[ья]?\s*:?\s*([\s\S]*?)(?=;\s*патентообладател|$)/i.exec(noEdn);
+    if (app && app[1].trim()) candidate.fields.applicant = parseOrganizationLoose(app[1]);
+    const pat = /патентообладател[ья]?\s*:?\s*([\s\S]*)$/i.exec(noEdn);
+    if (pat && pat[1].trim()) candidate.fields.patentee = parseOrganizationLoose(pat[1]);
+    const filing = /заявл\.?\s*(\d{2}\.\d{2}\.\d{4})/i.exec(noEdn);
+    if (filing) candidate.fields.filingDate = parseDateToIso(filing[1]);
+    const pub = /опубл\.?\s*(\d{2}\.\d{2}\.\d{4})/i.exec(noEdn);
+    if (pub) candidate.fields.publicationDate = parseDateToIso(pub[1]);
+    const priority = /приоритет[^:]*:?\s*(\d{2}\.\d{2}\.\d{4})/i.exec(noEdn);
+    if (priority) candidate.fields.priorityDate = parseDateToIso(priority[1]);
+    const year = /((?:19|20)\d{2})/.exec(noEdn);
+    if (year) candidate.fields.year = year[1];
+    const edn = extractEdn(single);
+    if (edn) candidate.fields.edn = edn;
+    candidate.fields.language = detectLanguage(single) || 'ru';
+    candidate.confidence = candidate.fields.title && candidate.fields.patentNumber ? 'high' : 'medium';
+    return true;
+  }
   const m =
     /^Патен?т\s*(РФ|Российская\s+Федерация|Российской\s+Федерации|RU|[A-Z]{2})?\s*(?:на\s+(изобретение|полезную\s+модель|промышленный\s+образец))?\s*[:№]?\s*([\w/-]*\d[\w/-]*)?\s*(.*)$/i.exec(
       single,
@@ -386,12 +584,33 @@ function parseStandard(single: string, candidate: Candidate): boolean {
 }
 
 function parseDissertation(single: string, body: string, candidate: Candidate): boolean {
-  if (!/(?:автореф\.?\s*дис|:\s*дис\.|диссертац)/i.test(single)) return false;
+  if (!/(?:автореф\.?\s*дис|автореферат\s+дис|:\s*дис\.|диссертац)/i.test(single)) return false;
   candidate.sourceKindGuess = 'gost';
-  candidate.type = /автореф/i.test(single) ? 'dissertationAbstract' : 'dissertation';
+  candidate.type = /автореферат|автореф/i.test(single) ? 'dissertationAbstract' : 'dissertation';
+  // Форма eLibrary: «Название : автореферат дис. … канд. техн. наук : 05.13.01 / Иванов И.И. – Москва, 2020. – 24 с.»
+  const titleFirst = /^(.+?)\s*:\s*(?:автореферат\s+|автореф\.?\s*)?дис\.?\s*[.:]?\s*([\s\S]+)$/i.exec(single);
+  if (titleFirst) {
+    candidate.fields.title = cleanTitleTail(stripTrailingPunct(collapse(titleFirst[1])));
+    const details = titleFirst[2];
+    const degree = /(канд(?:идата)?\.?\s+[^,:;/]+?наук|д-?ра\s+[^,:;/]+?наук|доктора\s+[^,:;/]+?наук)/i.exec(details);
+    if (degree) candidate.fields.degree = collapse(degree[1].replace(/^канд\./i, 'кандидат'));
+    const specialty = /(\d{2}\.\d{2}\.\d{2}(?:\/\d{2})?)/.exec(details);
+    if (specialty) candidate.fields.specialty = specialty[1];
+    const slash = /\/\s*([\s\S]*?)(?=\s*[–—-]\s*(?:[А-ЯЁ][^,;]+,\s*)?(?:19|20)\d{2}|\s*$)/.exec(details);
+    if (slash) candidate.fields.authors = parseAuthorsLoose(slash[1]);
+    const year = /((?:19|20)\d{2})/.exec(details);
+    if (year) candidate.fields.year = year[1];
+    const city = /[–—-]\s*([А-ЯЁ][А-Яа-яЁё\-]+)\s*,\s*(?:19|20)\d{2}/.exec(details);
+    if (city) candidate.fields.city = city[1];
+    const extent = /(\d+\s*с\.)/.exec(single);
+    if (extent) candidate.fields.extent = extent[1];
+    candidate.fields.language = detectLanguage(single) || 'ru';
+    candidate.confidence = candidate.fields.title && candidate.fields.authors?.length ? 'high' : 'medium';
+    return true;
+  }
   const { authors, rest } = consumeGostAuthors(body);
   if (authors.length) candidate.fields.authors = authors;
-  const splitIdx = rest.search(/\s+:\s+(?:автореф\.?\s*)?дис/i);
+  const splitIdx = rest.search(/\s+:\s+(?:автореферат\s+|автореф\.?\s*)?дис/i);
   let titlePart = splitIdx >= 0 ? rest.slice(0, splitIdx) : rest;
   const details = splitIdx >= 0 ? rest.slice(splitIdx) : rest;
   const title = stripTrailingPunct(collapse(titlePart));
@@ -443,6 +662,21 @@ function parseResearchReport(single: string, body: string, candidate: Candidate)
   return true;
 }
 
+function splitArticleRight(right: string): { container: string; tail: string } {
+  const patterns = [
+    /\s*[–—-]\s*(?=(?:19|20)\d{2})/,
+    /\s*[.,]?\s*[–—-]\s*(?=[А-ЯЁA-Z][^,;:]{1,80}(?::|,\s*(?:19|20)\d{2}))/,
+    /\s*\.\s+(?=(?:19|20)\d{2})/,
+  ];
+  let idx = right.length;
+  for (const p of patterns) {
+    p.lastIndex = 0;
+    const m = p.exec(right);
+    if (m && m.index < idx) idx = m.index;
+  }
+  return { container: right.slice(0, idx).trim(), tail: right.slice(idx) };
+}
+
 function parseGostArticle(single: string, body: string, candidate: Candidate): boolean {
   // Двойная косая черта «//» в библиографическом описании, но не в URL «https://».
   const doubleSlashMatch = /(?<!:)\/\//.exec(body);
@@ -451,19 +685,24 @@ function parseGostArticle(single: string, body: string, candidate: Candidate): b
   candidate.sourceKindGuess = 'gost';
   const left = body.slice(0, doubleSlash).trim();
   const right = body.slice(doubleSlash + 2).trim();
-  const { authors, rest } = consumeGostAuthors(left);
-  if (authors.length) candidate.fields.authors = authors;
+  const heading = consumeHeadingAuthors(left);
+  const { authors, rest } = heading.authors.length ? heading : consumeGostAuthors(left);
+  let finalAuthors = authors;
   let title = stripTrailingPunct(collapse(rest));
-  // Ответственность после «/» в левой части (например, «Название / И.И. Иванов»)
+  title = cleanTitleTail(title);
+  // Ответственность после «/» в левой части (например, «Название / И.И. Иванов»).
+  // В eLibrary там часто полный список авторов, даже если перед заглавием указан только первый.
   const slashResponsible = /\s+\/\s+(.+)$/.exec(title);
   if (slashResponsible) {
     title = title.slice(0, slashResponsible.index).trim();
     const resp = parseAuthorsLoose(slashResponsible[1]);
-    if (resp.length && !candidate.fields.authors) candidate.fields.authors = resp;
+    if (resp.length && (resp.length >= finalAuthors.length || !finalAuthors.length)) finalAuthors = resp;
   }
+  if (finalAuthors.length) candidate.fields.authors = finalAuthors;
+  title = cleanTitleTail(title);
   if (title) candidate.fields.title = title;
   else candidate.uncertainFields.push('title');
-  const container = right.split(/\s*[–—-]\s*(?=(?:19|20)\d{2})|\s*\.\s*(?=(?:19|20)\d{2})/)[0];
+  const container = splitArticleRight(right).container;
   if (container) candidate.fields.containerTitle = stripTrailingPunct(collapse(container));
   const year = /((?:19|20)\d{2})/.exec(right);
   if (year) candidate.fields.year = year[1];
@@ -475,6 +714,7 @@ function parseGostArticle(single: string, body: string, candidate: Candidate): b
   if (pages) candidate.fields.pages = pages[1].replace(/\s*[–—-]\s*/g, '-');
   if (/тезис|abstract/i.test(single)) candidate.type = 'conferenceAbstract';
   else if (/конф|съезд|симпозиум|сборник\s+трудов|материалы\s+конф/i.test(right)) candidate.type = 'conferencePaper';
+  else if (/^В\s+сборнике(?=[\s:.,])/i.test(right)) candidate.type = 'bookChapter';
   else candidate.type = 'journalArticle';
   if (/конф|съезд|симпозиум/i.test(right)) {
     const confName = /(?:им\.\s*)?([^.,;]+(?:конф|съезд|симпозиум)[^.,;]*)/i.exec(right);
@@ -486,7 +726,8 @@ function parseGostArticle(single: string, body: string, candidate: Candidate): b
 }
 
 function parseGostBook(single: string, body: string, candidate: Candidate): boolean {
-  let { authors, rest } = consumeGostAuthors(body);
+  const heading = consumeHeadingAuthors(body);
+  let { authors, rest } = heading.authors.length ? heading : consumeGostAuthors(body);
   if (!authors.length) {
     // Формат с заглавием впереди: «Название / Автор. – М.: Издательство, 2020. – 100 с.»
     const slashMatch = /\s+\/\s+/.exec(body);
@@ -500,6 +741,13 @@ function parseGostBook(single: string, body: string, candidate: Candidate): bool
     if (!authors.length) return false;
     rest = titlePart + (pubSplit ? after.slice(pubSplit.index) : '');
   }
+  // Полный список авторов часто стоит после «/» в заглавии (eLibrary):
+  // «Название : монография / Д. М. Грабаров, Ю. С. Иванов. – Москва : Наука, 2026. – 180 с.».
+  const slashResp = /\s+\/\s+([\s\S]+?)(?=\s*\.\s*[–—-]\s*|\s*$)/.exec(rest);
+  if (slashResp) {
+    const resp = parseAuthorsLoose(slashResp[1].trim());
+    if (resp.length && (resp.length >= authors.length || !authors.length)) authors = resp;
+  }
   const pubRe =
     /(?:^|[\s.–—-])([А-ЯЁA-Z][А-Яа-яЁёa-z\-]*(?:\.[А-Яа-яЁёa-z]?)?(?:\s+[А-ЯЁA-Z][А-Яа-яЁёa-z\-]*)*)\s*:\s*([^,;]+),\s*((?:19|20)\d{2})/;
   const pub = pubRe.exec(rest);
@@ -512,7 +760,7 @@ function parseGostBook(single: string, body: string, candidate: Candidate): bool
     .replace(/\s*\.\s*[–—-]\s*$/, '')
     .replace(/\s*\/\s*.+$/, '')
     .trim();
-  title = stripTrailingPunct(collapse(title));
+  title = cleanTitleTail(stripTrailingPunct(collapse(title)));
   if (title) candidate.fields.title = title;
   else candidate.uncertainFields.push('title');
   if (pub) {
@@ -662,7 +910,8 @@ function parseWeb(single: string, candidate: Candidate): boolean {
     .replace(/\s*[–—-]\s*$/, '')
     .trim();
   // Отделяем авторов, если есть.
-  const { authors, rest } = consumeGostAuthors(titlePart);
+  const webHeading = consumeHeadingAuthors(titlePart);
+  const { authors, rest } = webHeading.authors.length ? webHeading : consumeGostAuthors(titlePart);
   if (authors.length) candidate.fields.authors = authors;
   let title = rest || titlePart;
   const siteSplit = /\s+\/\/\s+/.exec(title);

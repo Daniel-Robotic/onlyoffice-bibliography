@@ -19,7 +19,7 @@ npm run package
 
 - `npm run build` создаёт `dist/plugin/`.
 - `npm run package` (`scripts/package.mjs`) проверяет обязательные файлы и локальность точки входа
-  и собирает `release/onlyoffice-bibliography-1.0.0.plugin` — ZIP-архив с `config.json`,
+  и собирает `release/onlyoffice-bibliography-1.0.1.plugin` — ZIP-архив с `config.json`,
   `index.html`, `assets/`, `resources/`, `styles/`, `vendor/` в корне. Скрипт печатает размер и
   SHA-256 пакета.
 - `npm run dev` запускает Vite-сервер для разработки; для реального редактора нужен `npm run build`.
@@ -39,7 +39,7 @@ PLUGDIR="$HOME/.var/app/org.onlyoffice.desktopeditors/data/onlyoffice/desktopedi
 
 ```bash
 mkdir -p "$PLUGDIR/{B1B7E5C2-9F4A-4E6D-8C3B-2A7D5E9F1C40}"
-unzip -o release/onlyoffice-bibliography-1.0.0.plugin \
+unzip -o release/onlyoffice-bibliography-1.0.1.plugin \
   -d "$PLUGDIR/{B1B7E5C2-9F4A-4E6D-8C3B-2A7D5E9F1C40}"
 ```
 

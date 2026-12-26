@@ -38,9 +38,9 @@
 ```bash
 npm ci
 npm run typecheck
-npm test -- --run      # 105 тестов в 12 файлах
+npm test -- --run      # 113 тестов в 12 файлах
 npm run build
-npm run package        # release/onlyoffice-bibliography-1.0.0.plugin
+npm run package        # release/onlyoffice-bibliography-1.0.1.plugin
 ```
 
 Установка в Flatpak ONLYOFFICE:
@@ -48,7 +48,7 @@ npm run package        # release/onlyoffice-bibliography-1.0.0.plugin
 ```bash
 PLUGDIR="$HOME/.var/app/org.onlyoffice.desktopeditors/data/onlyoffice/desktopeditors/data/sdkjs-plugins"
 mkdir -p "$PLUGDIR/{B1B7E5C2-9F4A-4E6D-8C3B-2A7D5E9F1C40}"
-unzip -o release/onlyoffice-bibliography-1.0.0.plugin \
+unzip -o release/onlyoffice-bibliography-1.0.1.plugin \
   -d "$PLUGDIR/{B1B7E5C2-9F4A-4E6D-8C3B-2A7D5E9F1C40}"
 ```
 
