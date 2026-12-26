@@ -155,6 +155,7 @@ export interface SourceProvenance {
   candidateId?: string;
   note?: string;
   raw?: string;
+  favoriteId?: string;
 }
 
 export interface Source {
@@ -300,6 +301,8 @@ export interface Snapshot {
   listControls: ListControlRef[];
   foreignControls: { kind: string; tag?: string; internalId?: string }[];
   issues: SnapshotIssue[];
+  /** Тексты абзацев документа в порядке следования (для диагностики ручных ссылок). */
+  paragraphTexts?: { text: string; controlTexts: string[] }[];
   pendingNormalization?: boolean;
   readOnly?: boolean;
 }
@@ -315,15 +318,23 @@ export interface GroupWrite {
   occurrence?: number;
   newTag?: string;
   runs?: TextRun[];
+  /** Для миграции: заменить старую ручную ссылку в абзаце на управляемую группу. */
+  replaceText?: {
+    paragraphIndex: number;
+    matchIndex: number;
+    oldText: string;
+  };
 }
 
 export interface ListWrite {
-  action: 'create' | 'update' | 'move' | 'delete';
+  action: 'create' | 'update' | 'move' | 'delete' | 'replace';
   tag: string;
   internalId?: string;
   heading?: string;
   paragraphs: TextRun[][];
   paragraphFormat?: ParagraphFormat;
+  /** Для миграции: абзацы старого списка, которые заменяются единым списком. */
+  replaceParagraphIndexes?: number[];
 }
 
 export type PlainCopyMode = 'citation' | 'list';
@@ -392,6 +403,8 @@ export interface WriteResult {
 export interface OrderedLibrary {
   /** ID источников в порядке списка (нумерация 1..N). */
   order: string[];
+  /** Карточки источников по ID для форматирования. */
+  sourcesById?: Record<string, Source>;
   /** Номер каждого включённого источника. */
   numbers: Record<string, number>;
   /** Все источники, присутствующие в документе (для диагностики). */
@@ -402,6 +415,7 @@ export interface OrderedLibrary {
 
 export interface Finding {
   id: string;
+  key?: string;
   severity: 'error' | 'warning' | 'info';
   code: string;
   message: string;

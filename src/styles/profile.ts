@@ -107,6 +107,8 @@ export interface Profile {
   paragraph: ParagraphFormat;
   overrides?: ProfileOverrides;
   builtin?: boolean;
+  /** Профиль по умолчанию для новых документов. */
+  defaultProfile?: boolean;
   /** Режим, с которым профиль применяется в документе (дублируется в StyleSnapshot). */
   mode?: ProfileMode;
 }
@@ -182,7 +184,7 @@ export const DEFAULT_PARAGRAPH_FORMAT: ParagraphFormat = {
   hangingIndentPt: 0,
   firstLineIndentPt: 0,
   alignment: 'justify',
-  numbering: 'dot',
+  numbering: 'auto',
 };
 
 export const DEFAULT_CITATION_FORMAT: CitationFormat = {

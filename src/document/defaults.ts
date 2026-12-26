@@ -1,4 +1,5 @@
-import { defaultProfile } from '../styles/profile';
+import { DEFAULT_CITATION_FORMAT, DEFAULT_LOCATOR_LABELS_RU, DEFAULT_PARAGRAPH_FORMAT } from '../styles/profile';
+import { getDefaultBundledProfile } from '../styles/profiles';
 import {
   SCHEMA_VERSION,
   type DocumentState,
@@ -31,7 +32,14 @@ export function createEmptySource(
 }
 
 export function createDefaultState(documentId = generateId('doc-')): DocumentState {
-  const profile = defaultProfile();
+  const profile = getDefaultBundledProfile();
+  profile.mode = 'strict';
+  profile.citationFormat = {
+    ...DEFAULT_CITATION_FORMAT,
+    ...profile.citationFormat,
+    locatorLabels: { ...DEFAULT_LOCATOR_LABELS_RU, ...profile.citationFormat.locatorLabels },
+  };
+  profile.paragraph = { ...DEFAULT_PARAGRAPH_FORMAT, ...profile.paragraph };
   return {
     schemaVersion: SCHEMA_VERSION,
     documentId,

@@ -1,0 +1,274 @@
+[
+  {
+    "id": "ru-book-1",
+    "type": "book",
+    "mode": "structured",
+    "fields": {
+      "title": "Основания геометрии",
+      "authors": [
+        {
+          "family": "Гильберт",
+          "given": "Давид"
+        }
+      ],
+      "language": "ru",
+      "publisher": "Наука",
+      "publisherPlace": "Москва",
+      "year": "1948",
+      "edition": "2-е изд."
+    }
+  },
+  {
+    "id": "ru-article-3",
+    "type": "journalArticle",
+    "mode": "structured",
+    "fields": {
+      "title": "Методика оценки надёжности",
+      "authors": [
+        {
+          "family": "Иванов",
+          "given": "Иван Иванович"
+        },
+        {
+          "family": "Петров",
+          "given": "Пётр Петрович"
+        },
+        {
+          "family": "Сидоров",
+          "given": "Сергей Сергеевич"
+        }
+      ],
+      "language": "ru",
+      "containerTitle": "Вестник науки",
+      "year": "2024",
+      "volume": "12",
+      "issue": "3",
+      "pages": "45-67",
+      "doi": "10.1000/ru.article"
+    }
+  },
+  {
+    "id": "en-article-4",
+    "type": "journalArticle",
+    "mode": "structured",
+    "fields": {
+      "title": "Nanometre-scale thermometry in a living cell",
+      "authors": [
+        {
+          "family": "Kucsko",
+          "given": "G."
+        },
+        {
+          "family": "Maurer",
+          "given": "P. C."
+        },
+        {
+          "family": "Yao",
+          "given": "N. Y."
+        },
+        {
+          "family": "Kubo",
+          "given": "M."
+        }
+      ],
+      "language": "en",
+      "containerTitle": "Nature",
+      "year": "2013",
+      "volume": "500",
+      "issue": "7460",
+      "pages": "54-58",
+      "doi": "10.1038/nature12373",
+      "url": "https://example.org/nature-article",
+      "accessed": "2026-12-26"
+    }
+  },
+  {
+    "id": "en-article-5",
+    "type": "journalArticle",
+    "mode": "structured",
+    "fields": {
+      "title": "Attention Is All You Need",
+      "authors": [
+        {
+          "family": "Vaswani",
+          "given": "Ashish"
+        },
+        {
+          "family": "Shazeer",
+          "given": "Noam"
+        },
+        {
+          "family": "Parmar",
+          "given": "Niki"
+        },
+        {
+          "family": "Uszkoreit",
+          "given": "Jakob"
+        },
+        {
+          "family": "Jones",
+          "given": "Llion"
+        }
+      ],
+      "language": "en",
+      "containerTitle": "Advances in Neural Information Processing Systems",
+      "year": "2017",
+      "volume": "30",
+      "pages": "5998-6008"
+    }
+  },
+  {
+    "id": "ru-web",
+    "type": "webpage",
+    "mode": "structured",
+    "fields": {
+      "title": "Научная электронная библиотека",
+      "authors": [
+        {
+          "literal": "eLIBRARY.RU"
+        }
+      ],
+      "language": "ru",
+      "siteTitle": "eLIBRARY.RU",
+      "url": "https://elibrary.ru/",
+      "accessed": "2026-12-26",
+      "year": "2026"
+    }
+  },
+  {
+    "id": "cert-1",
+    "type": "softwareCertificate",
+    "mode": "structured",
+    "fields": {
+      "title": "Программа расчёта режимов",
+      "objectKind": "Программа для ЭВМ",
+      "country": "Российская Федерация",
+      "certificateNumber": "2026611766",
+      "filingDate": "2026-01-14",
+      "publicationDate": "2026-01-22",
+      "authors": [
+        {
+          "family": "Сидоров",
+          "given": "Сергей Сергеевич"
+        }
+      ],
+      "applicant": [
+        {
+          "literal": "ООО «Ромашка»"
+        }
+      ],
+      "edn": "PIKSZZ",
+      "doi": "10.1000/cert.1"
+    }
+  },
+  {
+    "id": "patent-1",
+    "type": "patent",
+    "mode": "structured",
+    "fields": {
+      "title": "Способ обработки данных",
+      "country": "Российская Федерация",
+      "patentNumber": "2801234",
+      "patentKind": "изобретение",
+      "authors": [
+        {
+          "family": "Иванов",
+          "given": "Иван Иванович"
+        }
+      ],
+      "applicant": [
+        {
+          "literal": "ООО «Ромашка»"
+        }
+      ],
+      "filingDate": "2021-02-03",
+      "publicationDate": "2023-03-10",
+      "year": "2023",
+      "language": "ru"
+    }
+  },
+  {
+    "id": "gost-1",
+    "type": "gostStandard",
+    "mode": "structured",
+    "fields": {
+      "designation": "ГОСТ Р 7.0.100–2018",
+      "title": "Библиографическая запись. Библиографическое описание",
+      "documentKind": "национальный стандарт",
+      "authority": "Росстандарт",
+      "approvalDate": "2018-12-03",
+      "effectiveDate": "2019-07-01",
+      "year": "2018",
+      "language": "ru"
+    }
+  },
+  {
+    "id": "diss-1",
+    "type": "dissertation",
+    "mode": "structured",
+    "fields": {
+      "title": "Моделирование сложных систем",
+      "authors": [
+        {
+          "family": "Петров",
+          "given": "Пётр Петрович"
+        }
+      ],
+      "degree": "кандидат технических наук",
+      "specialty": "05.13.01",
+      "organization": "МГУ",
+      "city": "Москва",
+      "year": "2020",
+      "extent": "150 с.",
+      "language": "ru"
+    }
+  },
+  {
+    "id": "report-1",
+    "type": "researchReport",
+    "mode": "structured",
+    "fields": {
+      "title": "Исследование алгоритмов",
+      "organization": "Институт прикладной математики",
+      "supervisor": [
+        {
+          "family": "Сидоров",
+          "given": "Сергей Сергеевич"
+        }
+      ],
+      "regNumber": "АААА-Б21-1",
+      "stage": "1",
+      "year": "2021",
+      "language": "ru"
+    }
+  },
+  {
+    "id": "software-1",
+    "type": "software",
+    "mode": "structured",
+    "fields": {
+      "title": "Библиография для ONLYOFFICE",
+      "developer": [
+        {
+          "literal": "Открытый исходный код"
+        }
+      ],
+      "version": "1.0.0",
+      "releaseDate": "2026-12-26",
+      "url": "https://example.org/bib",
+      "accessed": "2026-12-26",
+      "language": "ru"
+    }
+  },
+  {
+    "id": "free-1",
+    "type": "electronicDocument",
+    "mode": "free",
+    "fields": {
+      "language": "ru"
+    },
+    "free": {
+      "text": "Свободная запись, которая не меняется при смене стиля."
+    }
+  }
+]

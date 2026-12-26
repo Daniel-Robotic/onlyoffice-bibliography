@@ -221,6 +221,10 @@ export function buildSnapshotFromRaw(raw: RawDocument, fallbackDocumentId?: stri
     listControls,
     foreignControls,
     issues,
+    paragraphTexts: raw.paragraphs.map((p) => ({
+      text: p.text || '',
+      controlTexts: (p.inlineControls || []).map((c) => c.text || ''),
+    })),
     pendingNormalization,
     readOnly,
   };
