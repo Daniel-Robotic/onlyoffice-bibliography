@@ -1,0 +1,55 @@
+{
+  "name": "Библиография",
+  "nameLocale": {
+    "ru": "Библиография",
+    "en": "Bibliography"
+  },
+  "guid": "asc.{B1B7E5C2-9F4A-4E6D-8C3B-2A7D5E9F1C40}",
+  "version": "1.0.0",
+  "minVersion": "8.1.0",
+  "offered": "Открытый исходный код",
+  "help": "https://github.com/",
+  "variations": [
+    {
+      "description": "Автономная библиография: источники документа, числовые ссылки, стили ГОСТ и CSL, проверка и миграция.",
+      "descriptionLocale": {
+        "ru": "Автономная библиография: источники документа, числовые ссылки, стили ГОСТ и CSL, проверка и миграция.",
+        "en": "Offline bibliography manager: document sources, numeric citations, GOST and CSL styles, checks and migration."
+      },
+      "url": "index.html",
+      "icons": [
+        "resources/light/icon.png",
+        "resources/light/icon@2x.png"
+      ],
+      "icons2": [
+        {
+          "style": "light",
+          "100%": { "normal": "resources/light/icon.png" },
+          "200%": { "normal": "resources/light/icon@2x.png" }
+        },
+        {
+          "style": "dark",
+          "100%": { "normal": "resources/dark/icon.png" },
+          "200%": { "normal": "resources/dark/icon@2x.png" }
+        }
+      ],
+      "isViewer": false,
+      "EditorsSupport": ["word"],
+      "isVisual": true,
+      "isModal": false,
+      "isInsideMode": true,
+      "initDataType": "none",
+      "initData": "",
+      "buttons": [],
+      "size": [380, 760],
+      "fixedSize": false,
+      "events": [
+        "onContextMenuShow",
+        "onClick",
+        "onTargetPositionChanged",
+        "onParagraphText",
+        "onDocumentContentReady"
+      ]
+    }
+  ]
+}

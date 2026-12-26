@@ -1,0 +1,27 @@
+{
+  "name": "onlyoffice-bibliography",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Автономный плагин библиографии для ONLYOFFICE Desktop Editors",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "package": "node scripts/package.mjs",
+    "build:all": "npm run typecheck && npm run build && npm run package"
+  },
+  "dependencies": {
+    "@xmldom/xmldom": "^0.9.12",
+    "citeproc": "^2.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
