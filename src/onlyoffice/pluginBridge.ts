@@ -669,19 +669,87 @@ function applyPlanCommand(): any {
     return null;
   }
 
-  function insertInlineAtCursor(sdt: any): void {
-    try {
-      var cur = d.GetCurrentContentControl ? d.GetCurrentContentControl() : null;
-      if (isInline(cur)) {
-        try {
-          cur.MoveCursorOutside(false);
-        } catch (e) {}
+  function removeMarkerInside(el: any, marker: string): boolean {
+    var cls = classType(el);
+    if (cls === 'run') {
+      var t = elementText(el);
+      var at = t.indexOf(marker);
+      if (at < 0) return false;
+      try {
+        el.SetText(t.slice(0, at) + t.slice(at + marker.length));
+        return true;
+      } catch (e) {
+        return false;
       }
-    } catch (e) {}
+    }
+    if (cls === 'inlineLvlSdt' || cls === 'blockLvlSdt') {
+      var n = 0;
+      try {
+        n = el.GetElementsCount ? el.GetElementsCount() : 0;
+      } catch (e) {
+        n = 0;
+      }
+      for (var i = 0; i < n; i++) {
+        if (removeMarkerInside(el.GetElement(i), marker)) return true;
+      }
+    }
+    return false;
+  }
+
+  function insertInlineAtCursor(sdt: any): void {
+    // Если курсор находится внутри существующего inline-SDT (например, в начале абзаца
+    // со ссылкой), EnterText помещает маркер внутрь этого элемента, и заменить его на
+    // соседний SDT нельзя. Вставляем новый элемент как соседний перед текущим.
+    var cur = null;
+    try {
+      cur = d.GetCurrentContentControl ? d.GetCurrentContentControl() : null;
+    } catch (e) {
+      cur = null;
+    }
+    if (isInline(cur)) {
+      var curId = getInternal(cur);
+      var curTag = getTag(cur);
+      var paras = (function () {
+        try {
+          return d.GetAllParagraphs() || [];
+        } catch (e) {
+          return [];
+        }
+      })();
+      for (var pi = 0; pi < paras.length; pi++) {
+        var pp = paras[pi];
+        var pcount = 0;
+        try {
+          pcount = pp.GetElementsCount ? pp.GetElementsCount() : 0;
+        } catch (e) {
+          pcount = 0;
+        }
+        for (var ej = 0; ej < pcount; ej++) {
+          var cand = pp.GetElement(ej);
+          if (!isInline(cand)) continue;
+          var same = cand === cur;
+          if (!same && curId && getInternal(cand) === curId) same = true;
+          if (!same && !curId && curTag && getTag(cand) === curTag) same = true;
+          if (same) {
+            pp.AddElement(sdt, ej);
+            return;
+          }
+        }
+      }
+    }
     var marker = makeMarker();
     d.EnterText(marker);
     var loc = locateMarker(marker);
     if (!loc) throw new Error('Не удалось определить позицию курсора для вставки ссылки.');
+    if (isInline(loc.el)) {
+      // Маркер оказался внутри вложенного inline-SDT (например, курсор в существующей
+      // ссылке): убираем маркер из его текста и вставляем новый SDT перед ним.
+      if (!removeMarkerInside(loc.el, marker)) {
+        throw new Error('Не удалось очистить позицию вставки внутри существующей ссылки.');
+      }
+      loc.p.AddElement(sdt, loc.elIndex);
+      return;
+    }
     replaceRangeWithElement(loc.p, loc.elIndex, loc.offset, marker.length, sdt);
   }
 

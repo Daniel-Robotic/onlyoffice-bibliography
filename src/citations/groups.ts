@@ -135,7 +135,35 @@ export function formatGroup(
   const { format, hasOverride } = effectiveCitationFormat(profile);
   if (format.engine === 'csl' && !hasOverride) {
     const cslRuns = renderCslCitationGroup(group.items, order, profile);
-    if (cslRuns.length) return cslRuns;
+    if (cslRuns.length) {
+      const cslText = cslRuns.map((r) => r.text).join('');
+      // Некоторые исходные CSL-стили (например, Vancouver/NLM) не выводят locator
+      // в citation-layout. В строгом режиме сохраняем правила CSL, а в расширенном
+      // не теряем введённые пользователем страницы/префиксы/суффиксы.
+      const missingExtra = group.items.some((it) => {
+        const loc = it.locator !== undefined && it.locator !== null ? String(it.locator).trim() : '';
+        if (loc && !cslText.includes(loc)) return true;
+        if (it.prefix && !cslText.includes(it.prefix)) return true;
+        if (it.suffix && !cslText.includes(it.suffix)) return true;
+        return false;
+      });
+      if (profile.mode !== 'extended' || !missingExtra) return cslRuns;
+      // Сохраняем скобки/надстрочность исходного citation-layout, даже если
+      // падаем на числовой формат из-за невыводимого стилем locator.
+      let fallbackFormat: CitationFormat = { ...format, engine: 'numeric' };
+      const sampleId = group.items.find((it) => order.sourcesById?.[it.sourceId])?.sourceId;
+      if (sampleId) {
+        const sampleRuns = renderCslCitationGroup([{ sourceId: sampleId }], order, profile);
+        if (sampleRuns.length === 1 && sampleRuns[0].vertAlign === 'superscript') {
+          fallbackFormat = { ...fallbackFormat, superscript: true, openBracket: '', closeBracket: '' };
+        } else if (sampleRuns.length) {
+          const sampleText = sampleRuns.map((r) => r.text).join('');
+          const m = /^([^\d]*)\d+([^\d]*)$/.exec(sampleText.trim());
+          if (m) fallbackFormat = { ...fallbackFormat, superscript: false, openBracket: m[1], closeBracket: m[2] };
+        }
+      }
+      return formatNumericGroup(group, order, fallbackFormat);
+    }
     // Если процессор не смог построить ссылку, откатываемся на числовой формат.
     return formatNumericGroup(group, order, { ...format, engine: 'numeric' });
   }

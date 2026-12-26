@@ -233,4 +233,31 @@ describe('числовые группы цитирования (задача 4.3
     expect(text(formatNumericGroup(g, order, p.citationFormat))).toBe('[1; 2, с. 10]');
     expect(text(formatGroup(g, order, p))).toBe('[1; 2, с. 10]');
   });
+
+  it('расширенный CSL-профиль (Vancouver) не теряет страницы, если citation-layout их не выводит', () => {
+    const p = cloneProfile(getBundledProfile('vancouver')!);
+    p.mode = 'extended';
+    const order2: OrderedLibrary = {
+      order: ['A', 'B'],
+      numbers: { A: 1, B: 2 },
+      sourcesById: {
+        A: { id: 'A', type: 'book', mode: 'structured', fields: { title: 'Книга первая', authors: [{ family: 'Иванов', given: 'И. И.' }], publisher: 'Наука', publisherPlace: 'Москва', year: '2020', language: 'ru' } },
+        B: { id: 'B', type: 'journalArticle', mode: 'structured', fields: { title: 'Статья вторая', authors: [{ family: 'Petrov', given: 'P.' }], containerTitle: 'Journal', year: '2021', language: 'en' } },
+      },
+      citedIds: ['A', 'B'],
+      firstMentionIds: ['A', 'B'],
+      includedIds: ['A', 'B'],
+    };
+    const out = text(formatGroup(group([{ sourceId: 'A', locatorType: 'page', locator: '42' }, { sourceId: 'B', locatorType: 'page', locator: '7' }]), order2, p));
+    expect(out).toMatch(/^\(/);
+    expect(out).toMatch(/\)$/);
+    expect(out).toContain('42');
+    expect(out).toContain('7');
+    expect(out).not.toContain('undefined');
+    // В строгом режиме действует исходный citation-layout CSL (без добавления полей).
+    const strictP = cloneProfile(getBundledProfile('vancouver')!);
+    strictP.mode = 'strict';
+    expect(text(formatGroup(group([{ sourceId: 'A', locatorType: 'page', locator: '42' }]), order2, strictP))).toBe('(1)');
+  });
+
 });

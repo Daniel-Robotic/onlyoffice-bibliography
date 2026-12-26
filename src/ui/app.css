@@ -664,6 +664,7 @@ select:focus-visible {
   width: min(100%, 520px);
 }
 .qs-results {
+  flex: 0 0 auto;
   border: 1px solid var(--border);
   border-radius: 5px;
   max-height: 220px;
@@ -691,6 +692,7 @@ select:focus-visible {
   word-break: break-word;
 }
 .qs-staged {
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1043,7 +1045,8 @@ details pre {
   color: var(--text);
   border: 1px solid var(--border);
   font-size: 12px;
-  cursor: pointer;
+  /* Уведомление не должно перехватывать клики по кнопкам модальных окон внизу панели. */
+  pointer-events: none;
   word-break: break-word;
 }
 .toast.error {

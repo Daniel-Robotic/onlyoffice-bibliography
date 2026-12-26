@@ -252,6 +252,57 @@ export async function getCursorParagraphIndex(): Promise<number | null> {
   }
 }
 
+export interface CursorContext {
+  paragraphIndex: number | null;
+  insideInline: boolean;
+  citationId?: string;
+}
+
+/** Возвращает абзац и признак нахождения курсора внутри inline-SDT (для порядка вставки). */
+export async function getCursorContext(): Promise<CursorContext> {
+  try {
+    const res = await callEditorCommand<any>(function () {
+      var d = Api.GetDocument();
+      var cp = d.GetCurrentParagraph ? d.GetCurrentParagraph() : null;
+      var cur = d.GetCurrentContentControl ? d.GetCurrentContentControl() : null;
+      var inside = false;
+      var tag = '';
+      try {
+        inside = Boolean(cur && cur.GetClassType && cur.GetClassType() === 'inlineLvlSdt');
+        if (inside && cur.GetTag) tag = String(cur.GetTag());
+      } catch (e) {}
+      var ps = d.GetAllParagraphs() || [];
+      var idx = -1;
+      if (cp) {
+        var cid = cp.GetInternalId ? String(cp.GetInternalId()) : '';
+        for (var i = 0; i < ps.length; i++) {
+          var pid = ps[i].GetInternalId ? String(ps[i].GetInternalId()) : '';
+          if (cid && pid === cid) {
+            idx = i;
+            break;
+          }
+        }
+        if (idx < 0) {
+          var ct = String(cp.GetText ? cp.GetText() : '');
+          for (var j = 0; j < ps.length; j++) {
+            if (String(ps[j].GetText ? ps[j].GetText() : '') === ct) {
+              idx = j;
+              break;
+            }
+          }
+        }
+      }
+      return { paragraphIndex: idx, insideInline: inside, tag: tag };
+    }, {}, 3000);
+    const idx = res && typeof res.paragraphIndex === 'number' && res.paragraphIndex >= 0 ? res.paragraphIndex : null;
+    const tag = res && typeof res.tag === 'string' ? res.tag : '';
+    const citationId = tag.startsWith(CITATION_TAG_PREFIX) ? tag.slice(CITATION_TAG_PREFIX.length) || undefined : undefined;
+    return { paragraphIndex: idx, insideInline: Boolean(res && res.insideInline), citationId };
+  } catch {
+    return { paragraphIndex: null, insideInline: false };
+  }
+}
+
 export async function readRawViaPlugin(): Promise<unknown> {
   return callEditorCommand(function (args: any) {
     return { ok: true, ns: args.ns, listTag: args.listTag };

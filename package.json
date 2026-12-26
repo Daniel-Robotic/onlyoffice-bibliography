@@ -1,6 +1,6 @@
 {
   "name": "onlyoffice-bibliography",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Автономный плагин библиографии для ONLYOFFICE Desktop Editors",
   "type": "module",

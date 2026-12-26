@@ -23,7 +23,7 @@ import { installOnlyOfficeBridge, callEditorCommand, type PluginLike } from '../
 import type { WriteBackend } from '../onlyoffice/bridge';
 import {
   focusEditor,
-  getCursorParagraphIndex,
+  getCursorContext,
   getSelectedText,
   hasCursorPosition,
   moveCursorToGroup,
@@ -434,10 +434,19 @@ export class App {
     const ordered = [...snap.orderedGroupIds];
     let inserted = false;
     try {
-      const cursorIdx = await getCursorParagraphIndex();
+      const ctx = await getCursorContext();
+      const cursorIdx = ctx.paragraphIndex;
       if (cursorIdx !== null) {
         let insertAt = ordered.length;
-        for (let i = 0; i < ordered.length; i++) {
+        if (ctx.insideInline && ctx.citationId) {
+          // Вставка идёт перед существующей ссылкой в том же абзаце — ставим новую группу
+          // на её место в порядке документа, чтобы номера соответствовали видимому порядку.
+          const curPos = ordered.indexOf(ctx.citationId);
+          if (curPos >= 0) insertAt = curPos;
+        } else if (ctx.insideInline) {
+          insertAt = ordered.length;
+        }
+        for (let i = 0; i < ordered.length && insertAt === ordered.length; i++) {
           const g = snap.groups.find((x) => x.citationId === ordered[i]);
           if (g && g.paragraphIndex !== undefined && g.paragraphIndex > cursorIdx) {
             insertAt = i;
