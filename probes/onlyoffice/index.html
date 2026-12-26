@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>Probe</title>
+<script src="../v1/plugins.js"></script>
+</head>
+<body>
+<h3>Probe</h3>
+<div id="out">loading</div>
+<script>
+window.__probe = { log: [], ready: false };
+function show(s){ window.__probe.log.push(s); document.getElementById('out').textContent = JSON.stringify(window.__probe.log); }
+Asc.plugin.init = function() {
+  window.__probe.ready = true;
+  show('init ' + JSON.stringify({guid: Asc.plugin.guid, info: Asc.plugin.info}));
+};
+Asc.plugin.button = function(){};
+Asc.plugin.onMethodReturn = function(v) { show('methodReturn: ' + JSON.stringify(v)); };
+</script>
+</body></html>

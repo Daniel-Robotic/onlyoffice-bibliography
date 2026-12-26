@@ -1,0 +1,32 @@
+{
+  "name": "Bibliografia Probe",
+  "nameLocale": {
+    "ru": "Библиография — проба"
+  },
+  "guid": "asc.{A7F1C2D3-4B5E-4F60-8A71-9B2C3D4E5F60}",
+  "version": "0.0.1",
+  "variations": [
+    {
+      "description": "Минимальная панель для технической пробы ONLYOFFICE API",
+      "url": "index.html",
+      "isViewer": false,
+      "EditorsSupport": [
+        "word"
+      ],
+      "isVisual": true,
+      "isModal": false,
+      "isInsideMode": true,
+      "initDataType": "none",
+      "initData": "",
+      "buttons": [],
+      "size": [
+        360,
+        620
+      ],
+      "events": [
+        "onContextMenuShow",
+        "onClick"
+      ]
+    }
+  ]
+}
